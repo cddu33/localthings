@@ -1110,6 +1110,49 @@ class TestLaundryOutTime:
 
         assert _course_desc("laundry_out_time").write_fn("45", rep) is None
 
+    @pytest.mark.parametrize(
+        "raw, picked, sent", [("30", "60", "60"), ("158", "60", "188"), ("158", "0", "0")]
+    )
+    def test_a_new_interval_keeps_tumbling_off(self, raw, picked, sent):
+        rep = {"x.com.samsung.da.options": [f"LaundryOutTime_{raw}"]}
+
+        assert _course_desc("laundry_out_time").write_fn(picked, rep) == (
+            ["course", "vs", "0"],
+            {"x.com.samsung.da.options": [f"LaundryOutTime_{sent}"]},
+        )
+
+
+class TestKeepTumbling:
+    """A WW10FG5U34AE reports 30 with the drum kept tumbling and 158 without."""
+
+    @staticmethod
+    def _rep(raw):
+        return {"x.com.samsung.da.options": [f"LaundryOutTime_{raw}", "LaundryManageFinish_Custom"]}
+
+    @pytest.mark.parametrize("raw, state", [("30", True), ("158", False), ("0", None)])
+    def test_reads_the_flag(self, raw, state):
+        desc = _course_desc("keep_tumbling")
+
+        assert desc.exists_fn(self._rep(raw), {}) is True
+        assert desc.rep_fn(self._rep(raw)) is state
+
+    @pytest.mark.parametrize(
+        "raw, command, sent", [("158", "On", "30"), ("30", "Off", "158"), ("90", "Off", "218")]
+    )
+    def test_write_keeps_the_interval(self, raw, command, sent):
+        assert _course_desc("keep_tumbling").write_fn(command, self._rep(raw)) == (
+            ["course", "vs", "0"],
+            {"x.com.samsung.da.options": [f"LaundryOutTime_{sent}"]},
+        )
+
+    def test_write_is_refused_with_the_reminder_off(self):
+        assert _course_desc("keep_tumbling").write_fn("On", self._rep("0")) is None
+
+    def test_absent_without_the_finish_settings(self):
+        rep = {"x.com.samsung.da.options": ["LaundryOutTime_30"]}
+
+        assert _course_desc("keep_tumbling").exists_fn(rep, {}) is False
+
 
 class TestQuickWash:
     def test_not_used_binds_nothing(self):

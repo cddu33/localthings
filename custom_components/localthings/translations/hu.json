@@ -2953,6 +2953,9 @@
       "damp_alert": {
         "name": "Nedvességjelzés"
       },
+      "keep_tumbling": {
+        "name": "Ruhák folyamatos forgatása"
+      },
       "stay_connect": {
         "name": "Kapcsolat fenntartása"
       },

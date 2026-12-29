@@ -915,27 +915,36 @@ def cycle_select(*, translation_key, icon, table_href=None, display_fn=None, var
 # still in the drum, repeated every 30, 60 or 90 minutes; 0 is off (issue
 # #515). A plain one-token write, measured on a WD91N642OOW and a WW6500,
 # and on a TP6X_DRYER DV80M8214AW (#889).
-# Some boards add 128 to the minutes: a WW11DB8B95GBU4 set to 30 then read
-# 158 (#871), as a onebody combo also reports. What the flag means is
-# unconfirmed, so it is masked off and never written.
+# Adding 128 turns off the tumbling that keeps the load from creasing until
+# the door opens: a WW10FG5U34AE reads 30 and 60 with it on in SmartThings,
+# 158 and 188 with it off.
 _LAUNDRY_OUT_TIMES = ("0", "30", "60", "90")
-_LAUNDRY_OUT_FLAG = 0x80
+_LAUNDRY_OUT_NO_TUMBLE = 0x80
+
+
+def _laundry_out_raw(rep):
+    try:
+        return int(option_value(rep.get("x.com.samsung.da.options"), "LaundryOutTime"))
+    except (TypeError, ValueError):
+        return None
 
 
 def _laundry_out_time(rep):
-    raw = option_value(rep.get("x.com.samsung.da.options"), "LaundryOutTime")
-    try:
-        minutes = str(int(raw) & ~_LAUNDRY_OUT_FLAG)
-    except (TypeError, ValueError):
+    raw = _laundry_out_raw(rep)
+    if raw is None:
         return None
+    minutes = str(raw & ~_LAUNDRY_OUT_NO_TUMBLE)
     return minutes if minutes in _LAUNDRY_OUT_TIMES else None
 
 
 def _laundry_out_time_write(p, rep, href=None):
     if p not in _LAUNDRY_OUT_TIMES:
         return None
+    # A new interval keeps the tumbling choice; off is always a plain 0.
+    raw = _laundry_out_raw(rep) or 0
+    minutes = int(p) | (raw & _LAUNDRY_OUT_NO_TUMBLE) if p != "0" else 0
     return ["course", "vs", "0"], {
-        "x.com.samsung.da.options": option_write("LaundryOutTime", p),
+        "x.com.samsung.da.options": option_write("LaundryOutTime", str(minutes)),
     }
 
 
@@ -947,6 +956,39 @@ LAUNDRY_OUT_TIME = SelectDesc(
     exists_fn=lambda rep, resources: _laundry_out_time(rep) is not None,
     rep_fn=_laundry_out_time,
     write_fn=_laundry_out_time_write,
+)
+
+
+def _keep_tumbling(rep):
+    # The setting belongs to the reminder, so with that off there is none.
+    if _laundry_out_time(rep) in (None, "0"):
+        return None
+    return not _laundry_out_raw(rep) & _LAUNDRY_OUT_NO_TUMBLE
+
+
+def _keep_tumbling_write(p, rep, href=None):
+    minutes = _laundry_out_time(rep)
+    if p not in ("On", "Off") or minutes in (None, "0"):
+        return None
+    value = int(minutes) if p == "On" else int(minutes) | _LAUNDRY_OUT_NO_TUMBLE
+    return ["course", "vs", "0"], {
+        "x.com.samsung.da.options": option_write("LaundryOutTime", str(value)),
+    }
+
+
+# Every board seen to set the 128 also reports LaundryManageFinish, which
+# older ones with the bare reminder lack. The write is inferred from what
+# SmartThings leaves in the token.
+KEEP_TUMBLING = SwitchDesc(
+    key="keep_tumbling",
+    icon="mdi:rotate-3d-variant",
+    entity_category="config",
+    exists_fn=lambda rep, resources: (
+        _laundry_out_time(rep) is not None
+        and option_value(rep.get("x.com.samsung.da.options"), "LaundryManageFinish") is not None
+    ),
+    rep_fn=_keep_tumbling,
+    write_fn=_keep_tumbling_write,
 )
 
 

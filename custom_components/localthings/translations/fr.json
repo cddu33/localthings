@@ -2953,6 +2953,9 @@
       "damp_alert": {
         "name": "Alerte linge humide"
       },
+      "keep_tumbling": {
+        "name": "Maintien de la rotation du linge"
+      },
       "stay_connect": {
         "name": "Rester connecté"
       },

@@ -47,6 +47,7 @@
     "switch.auto_softener": {"href": "/washer/vs/0", "value": true},
     "switch.bubble_soak": {"href": "/course/vs/0", "value": false},
     "switch.extra_rinse": {"href": "/course/vs/0", "value": false},
+    "switch.keep_tumbling": {"href": "/course/vs/0", "value": null},
     "switch.power_switch": {"href": "/power/vs/0", "value": true},
     "time.delay_finish_at": {"href": "/operational/state/vs/0", "value": null}
   }
