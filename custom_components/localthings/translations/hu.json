@@ -1101,6 +1101,14 @@
       "rinse_cycles": {
         "name": "Öblítések száma"
       },
+      "extra_care": {
+        "name": "Extra ápolás",
+        "state": {
+          "off": "Ki",
+          "custom": "Egyéni",
+          "geolocation": "Helyalapú ápolás"
+        }
+      },
       "laundry_out_time": {
         "name": "Kipakolási emlékeztető",
         "state": {

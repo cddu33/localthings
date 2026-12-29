@@ -1122,6 +1122,124 @@ class TestLaundryOutTime:
         )
 
 
+class TestExtraCare:
+    """The values a WW10FG5U34AE reports for SmartThings' Extra care."""
+
+    @staticmethod
+    def _rep(value):
+        return {"x.com.samsung.da.options": ["LaundryOutTime_90", f"LaundryManageFinish_{value}"]}
+
+    @pytest.mark.parametrize(
+        "value, options",
+        [
+            ("Off", ["Off", "Custom", "GeoLocation"]),
+            ("Other", ["Off", "Custom", "GeoLocation", "Other"]),
+        ],
+    )
+    def test_shows_a_value_not_seen_before(self, value, options):
+        desc = _course_desc("extra_care")
+
+        assert desc.rep_fn(self._rep(value)) == value
+        assert desc.options({"/course/vs/0": self._rep(value)}) == options
+
+    @pytest.mark.parametrize(
+        "picked, sent",
+        [
+            ("Off", ["LaundryManageFinish_Off"]),
+            ("Custom", ["LaundryManageFinish_Custom"]),
+            (
+                "GeoLocation",
+                [
+                    "LaundryManageFinish_GeoLocation",
+                    "LaundryOutTime_158",
+                    "SeamlessControl_Disable",
+                ],
+            ),
+        ],
+    )
+    def test_writes_what_smartthings_leaves(self, picked, sent):
+        assert _course_desc("extra_care").write_fn(picked, self._rep("Off")) == (
+            ["course", "vs", "0"],
+            {"x.com.samsung.da.options": sent},
+        )
+
+    def test_refuses_a_value_not_seen_before(self):
+        assert _course_desc("extra_care").write_fn("Other", self._rep("Other")) is None
+
+    def test_absent_without_the_token(self):
+        rep = {"x.com.samsung.da.options": ["LaundryOutTime_30"]}
+
+        assert _course_desc("extra_care").exists_fn(rep, {}) is False
+
+
+@pytest.mark.parametrize(
+    "care, minutes, seamless, available",
+    [
+        ("Custom", "60", "Disable", {"laundry_out_time", "keep_tumbling", "stay_connect"}),
+        ("Custom", "0", "Enable", {"laundry_out_time", "stay_connect"}),
+        ("Off", "90", "Disable", set()),
+        ("GeoLocation", "158", "Disable", set()),
+    ],
+)
+def test_extra_care_decides_which_settings_apply(care, minutes, seamless, available):
+    rep = {
+        "x.com.samsung.da.options": [
+            f"LaundryManageFinish_{care}",
+            f"LaundryOutTime_{minutes}",
+            f"SeamlessControl_{seamless}",
+        ]
+    }
+    settings = [_course_desc(k) for k in ("laundry_out_time", "keep_tumbling", "stay_connect")]
+
+    assert all(desc.dynamic_presence for desc in settings)
+    assert {desc.key for desc in settings if desc.exists_fn(rep, {})} == available
+
+
+class TestStayConnect:
+    """SmartThings offers Stay connected or the reminder: a WW10FG5U34AE
+    reads SeamlessControl_Enable with LaundryOutTime_0."""
+
+    @staticmethod
+    def _rep(seamless, minutes):
+        return {
+            "x.com.samsung.da.options": [
+                f"LaundryOutTime_{minutes}",
+                f"SeamlessControl_{seamless}",
+                "LaundryManageFinish_Custom",
+            ]
+        }
+
+    @pytest.mark.parametrize("value, state", [("Enable", True), ("Disable", False)])
+    def test_reads_the_setting(self, value, state):
+        assert _course_desc("stay_connect").rep_fn(self._rep(value, "0")) is state
+
+    @pytest.mark.parametrize(
+        "rep, command, sent",
+        [
+            (("Disable", "90"), "On", ["SeamlessControl_Enable", "LaundryOutTime_0"]),
+            (("Disable", "0"), "On", ["SeamlessControl_Enable"]),
+            (("Enable", "0"), "Off", ["SeamlessControl_Disable"]),
+        ],
+    )
+    def test_turning_it_on_ends_the_reminder(self, rep, command, sent):
+        assert _course_desc("stay_connect").write_fn(command, self._rep(*rep)) == (
+            ["course", "vs", "0"],
+            {"x.com.samsung.da.options": sent},
+        )
+
+    @pytest.mark.parametrize(
+        "picked, sent",
+        [("60", ["LaundryOutTime_60", "SeamlessControl_Disable"]), ("0", ["LaundryOutTime_0"])],
+    )
+    def test_picking_an_interval_ends_it(self, picked, sent):
+        desc = _course_desc("laundry_out_time")
+
+        assert desc.write_fn(picked, self._rep("Enable", "0")) == (
+            ["course", "vs", "0"],
+            {"x.com.samsung.da.options": sent},
+        )
+
+
 class TestKeepTumbling:
     """A WW10FG5U34AE reports 30 with the drum kept tumbling and 158 without."""
 
@@ -1129,7 +1247,7 @@ class TestKeepTumbling:
     def _rep(raw):
         return {"x.com.samsung.da.options": [f"LaundryOutTime_{raw}", "LaundryManageFinish_Custom"]}
 
-    @pytest.mark.parametrize("raw, state", [("30", True), ("158", False), ("0", None)])
+    @pytest.mark.parametrize("raw, state", [("30", True), ("158", False)])
     def test_reads_the_flag(self, raw, state):
         desc = _course_desc("keep_tumbling")
 

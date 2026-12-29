@@ -1101,6 +1101,14 @@
       "rinse_cycles": {
         "name": "Liczba płukań"
       },
+      "extra_care": {
+        "name": "Dodatkowa pielęgnacja",
+        "state": {
+          "off": "Wyłączone",
+          "custom": "Niestandardowe",
+          "geolocation": "Pielęgnacja według lokalizacji"
+        }
+      },
       "laundry_out_time": {
         "name": "Przypomnienie o wyjęciu prania",
         "state": {

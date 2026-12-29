@@ -115,7 +115,24 @@ An appliance that exposes more than one device, such as each indoor unit of a mu
 
 **Some washers and dryers stop counting energy without SmartThings.** On the DA_WM_TP2_20_COMMON board (for example the WW80T654ALX and DV80T6220LX), the energy total stops increasing while the appliance can't reach SmartThings, and resumes once it reconnects. LocalThings can only show what the appliance records, so if your energy sensor stays at one value while cycles run, check that the appliance can reach Samsung's servers.
 
-**Some washers can keep the laundry tumbling after a cycle.** The **Keep laundry tumbling** switch turns the drum now and then so a finished load doesn't crease, like the option under the laundry-out reminder in SmartThings. It needs **Laundry-out reminder** set to 30, 60 or 90 minutes: with the reminder off, the switch shows an unknown state and does nothing. Tested on a WW10FG5U34AE washing machine (DA_WM_TP1_21_COMMON board) by comparing its readings with SmartThings at 30 and 60 minutes, with tumbling on and off. Other washers that report the same settings get the switch too, but haven't been tested.
+**Some washers look after a finished load.** These are the **Extra care** settings in SmartThings:
+
+- **Extra care** is the master setting. **Custom** applies the three settings below. **Location care** lets SmartThings choose depending on whether someone is home, so allow it to use your phone's location in the app first. **Off** applies none of them, but the washer remembers the reminder and tumbling settings.
+- **Laundry-out reminder** repeats an alert every 30, 60 or 90 minutes, for up to 24 hours after a cycle.
+- **Keep laundry tumbling** turns the drum now and then so the load doesn't crease. It belongs to the reminder.
+- **Stay connected** lets you control the washer remotely for 24 hours after a cycle, and the door doesn't open meanwhile. As in SmartThings, turning it on turns the reminder off, and picking a reminder interval turns it off.
+
+A control is unavailable while it has no effect: the last three unless **Extra care** is on **Custom**, and **Keep laundry tumbling** also while the reminder is off.
+
+To keep the laundry tumbling automatically after each cycle, open the washer's device page in Home Assistant and, under **Configuration**:
+
+1. Set **Extra care** to **Custom**.
+2. Set **Laundry-out reminder** to 30, 60 or 90 minutes. If **Stay connected** was on, this turns it off.
+3. Turn on **Keep laundry tumbling**.
+
+The washer keeps these settings from one cycle to the next.
+
+Tested on a WW10FG5U34AE washing machine (DA_WM_TP1_21_COMMON board) by comparing its readings with SmartThings in each of these states. Other washers that report the same settings get these controls too, but haven't been tested.
 
 ### Restarting while an appliance is powered off
 

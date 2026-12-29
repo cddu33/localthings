@@ -1067,6 +1067,14 @@
       "rinse_cycles": {
         "name": "Spülgänge"
       },
+      "extra_care": {
+        "name": "Zusätzliche Pflege",
+        "state": {
+          "off": "Aus",
+          "custom": "Benutzerdefiniert",
+          "geolocation": "Standortbasierte Pflege"
+        }
+      },
       "laundry_out_time": {
         "name": "Erinnerung Wäsche entnehmen",
         "state": {

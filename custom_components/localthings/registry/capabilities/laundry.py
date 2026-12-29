@@ -20,6 +20,7 @@ Door-LED keys use NO `x.com.samsung.da.` prefix -- `setBrightness` /
 `setNightLight` -- preserved exactly as they appear in the OCF resource rep.
 """
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from datetime import time as dt_time
 
@@ -28,7 +29,7 @@ from ...catalog import has_entity_translation
 from ..batch import is_stub_rep
 from ..capability import Capability
 from ..entities import LightDesc, NumberDesc, SelectDesc, SensorDesc, SwitchDesc, TimeDesc
-from .common import hex_pairs, option_value
+from .common import ENABLE_DISABLE, hex_pairs, option_value
 
 _LED_LEVELS = ("Low", "High")
 _SOUND_MODES = ("voice", "tone", "mute")
@@ -922,6 +923,15 @@ _LAUNDRY_OUT_TIMES = ("0", "30", "60", "90")
 _LAUNDRY_OUT_NO_TUMBLE = 0x80
 
 
+def _extra_care(rep):
+    return option_value(rep.get("x.com.samsung.da.options"), "LaundryManageFinish")
+
+
+def _stay_connect(rep):
+    value = option_value(rep.get("x.com.samsung.da.options"), "SeamlessControl", ENABLE_DISABLE)
+    return None if value is None else value == "Enable"
+
+
 def _laundry_out_raw(rep):
     try:
         return int(option_value(rep.get("x.com.samsung.da.options"), "LaundryOutTime"))
@@ -943,9 +953,10 @@ def _laundry_out_time_write(p, rep, href=None):
     # A new interval keeps the tumbling choice; off is always a plain 0.
     raw = _laundry_out_raw(rep) or 0
     minutes = int(p) | (raw & _LAUNDRY_OUT_NO_TUMBLE) if p != "0" else 0
-    return ["course", "vs", "0"], {
-        "x.com.samsung.da.options": option_write("LaundryOutTime", str(minutes)),
-    }
+    tokens = [("LaundryOutTime", str(minutes))]
+    if minutes and _extra_care(rep) is not None and _stay_connect(rep):
+        tokens.append(("SeamlessControl", "Disable"))
+    return ["course", "vs", "0"], {"x.com.samsung.da.options": option_tokens(*tokens)}
 
 
 LAUNDRY_OUT_TIME = SelectDesc(
@@ -959,8 +970,22 @@ LAUNDRY_OUT_TIME = SelectDesc(
 )
 
 
+def _own_choice(rep):
+    """Whether Extra care leaves the settings below it to the owner, or the
+    board has no Extra care to say otherwise."""
+    return _extra_care(rep) not in ("Off", "GeoLocation")
+
+
+# A washer's reminder, unavailable while Extra care overrides it, as
+# SmartThings hides it then. Dryers offer no Extra care to turn back on.
+WASHER_LAUNDRY_OUT_TIME = replace(
+    LAUNDRY_OUT_TIME,
+    exists_fn=lambda rep, resources: _laundry_out_time(rep) is not None and _own_choice(rep),
+    dynamic_presence=True,
+)
+
+
 def _keep_tumbling(rep):
-    # The setting belongs to the reminder, so with that off there is none.
     if _laundry_out_time(rep) in (None, "0"):
         return None
     return not _laundry_out_raw(rep) & _LAUNDRY_OUT_NO_TUMBLE
@@ -983,12 +1008,72 @@ KEEP_TUMBLING = SwitchDesc(
     key="keep_tumbling",
     icon="mdi:rotate-3d-variant",
     entity_category="config",
+    # Part of the reminder, so there is none to choose with that off.
     exists_fn=lambda rep, resources: (
-        _laundry_out_time(rep) is not None
-        and option_value(rep.get("x.com.samsung.da.options"), "LaundryManageFinish") is not None
+        _extra_care(rep) is not None and _own_choice(rep) and _keep_tumbling(rep) is not None
     ),
+    dynamic_presence=True,
     rep_fn=_keep_tumbling,
     write_fn=_keep_tumbling_write,
+)
+
+
+_EXTRA_CARE = ("Off", "Custom", "GeoLocation")
+
+
+def _extra_care_options(resources):
+    live = _extra_care(resources.get("/course/vs/0") or {})
+    return [*_EXTRA_CARE, *([live] if live and live not in _EXTRA_CARE else [])]
+
+
+def _extra_care_write(p, rep, href=None):
+    if p not in _EXTRA_CARE:
+        return None
+    tokens = [("LaundryManageFinish", p)]
+    if p == "GeoLocation":
+        tokens += [("LaundryOutTime", "158"), ("SeamlessControl", "Disable")]
+    return ["course", "vs", "0"], {"x.com.samsung.da.options": option_tokens(*tokens)}
+
+
+# SmartThings' "Extra care", which governs the reminder, the tumbling and
+# Stay connected. A WW10FG5U34AE reads Custom when those are the owner's own
+# choice, GeoLocation when the app picks by who is home, and Off, which
+# leaves LaundryOutTime as it was. Choosing by location in the app also set
+# the other two tokens written with it. No board lists its values, so one
+# not seen yet is shown but not written.
+EXTRA_CARE = SelectDesc(
+    key="extra_care",
+    icon="mdi:hand-heart-outline",
+    entity_category="config",
+    options=_extra_care_options,
+    exists_fn=lambda rep, resources: _extra_care(rep) is not None,
+    rep_fn=_extra_care,
+    write_fn=_extra_care_write,
+)
+
+
+def _stay_connect_write(p, rep, href=None):
+    if p not in ("On", "Off") or _stay_connect(rep) is None:
+        return None
+    tokens = [("SeamlessControl", "Enable" if p == "On" else "Disable")]
+    if p == "On" and _laundry_out_raw(rep):
+        tokens.append(("LaundryOutTime", "0"))
+    return ["course", "vs", "0"], {"x.com.samsung.da.options": option_tokens(*tokens)}
+
+
+# Extra care offers this or the reminder, never both: choosing it on a
+# WW10FG5U34AE left SeamlessControl_Enable with LaundryOutTime_0, so either
+# control switches the other off. The write is inferred from that.
+STAY_CONNECT = SwitchDesc(
+    key="stay_connect",
+    icon="mdi:wifi-lock",
+    entity_category="config",
+    exists_fn=lambda rep, resources: (
+        _extra_care(rep) is not None and _own_choice(rep) and _stay_connect(rep) is not None
+    ),
+    dynamic_presence=True,
+    rep_fn=_stay_connect,
+    write_fn=_stay_connect_write,
 )
 
 

@@ -1101,6 +1101,14 @@
       "rinse_cycles": {
         "name": "Risciacquo"
       },
+      "extra_care": {
+        "name": "Cura extra",
+        "state": {
+          "off": "Spento",
+          "custom": "Personalizzato",
+          "geolocation": "Cura in base alla posizione"
+        }
+      },
       "laundry_out_time": {
         "name": "Promemoria bucato nel cestello",
         "state": {
