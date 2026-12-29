@@ -132,7 +132,7 @@ To keep the laundry tumbling automatically after each cycle, open the washer's d
 
 The washer keeps these settings from one cycle to the next.
 
-Tested on a WW10FG5U34AE washing machine (DA_WM_TP1_21_COMMON board) by comparing its readings with SmartThings in each of these states. Other washers that report the same settings get these controls too, but haven't been tested.
+Tested on a WW10FG5U34AE washing machine (DA_WM_TP1_21_COMMON board): LocalThings shows what is set in SmartThings, and SmartThings follows changes made in Home Assistant. Other washers that report the same settings get these controls too, but haven't been tested.
 
 ### Restarting while an appliance is powered off
 

@@ -1002,8 +1002,8 @@ def _keep_tumbling_write(p, rep, href=None):
 
 
 # Every board seen to set the 128 also reports LaundryManageFinish, which
-# older ones with the bare reminder lack. The write is inferred from what
-# SmartThings leaves in the token.
+# older ones with the bare reminder lack. SmartThings followed the write on a
+# WW10FG5U34AE.
 KEEP_TUMBLING = SwitchDesc(
     key="keep_tumbling",
     icon="mdi:rotate-3d-variant",
@@ -1039,8 +1039,8 @@ def _extra_care_write(p, rep, href=None):
 # Stay connected. A WW10FG5U34AE reads Custom when those are the owner's own
 # choice, GeoLocation when the app picks by who is home, and Off, which
 # leaves LaundryOutTime as it was. Choosing by location in the app also set
-# the other two tokens written with it. No board lists its values, so one
-# not seen yet is shown but not written.
+# the other two tokens written with it, and SmartThings followed the write.
+# No board lists its values, so one not seen yet is shown but not written.
 EXTRA_CARE = SelectDesc(
     key="extra_care",
     icon="mdi:hand-heart-outline",
@@ -1063,7 +1063,7 @@ def _stay_connect_write(p, rep, href=None):
 
 # Extra care offers this or the reminder, never both: choosing it on a
 # WW10FG5U34AE left SeamlessControl_Enable with LaundryOutTime_0, so either
-# control switches the other off. The write is inferred from that.
+# control switches the other off. SmartThings followed the write there.
 STAY_CONNECT = SwitchDesc(
     key="stay_connect",
     icon="mdi:wifi-lock",
