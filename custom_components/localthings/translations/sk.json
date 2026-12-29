@@ -2953,6 +2953,9 @@
       "damp_alert": {
         "name": "Upozornenie na vlhké prádlo"
       },
+      "keep_tumbling": {
+        "name": "Udržiavať bielizeň v pohybe"
+      },
       "stay_connect": {
         "name": "Zostať pripojený"
       },

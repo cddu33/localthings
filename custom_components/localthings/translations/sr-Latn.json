@@ -2953,6 +2953,9 @@
       "damp_alert": {
         "name": "Upozorenje na vlagu"
       },
+      "keep_tumbling": {
+        "name": "Održavaj veš u pokretu"
+      },
       "stay_connect": {
         "name": "Ostani povezan"
       },

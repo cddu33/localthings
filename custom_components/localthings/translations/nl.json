@@ -2953,6 +2953,9 @@
       "damp_alert": {
         "name": "Waarschuwing vochtige was"
       },
+      "keep_tumbling": {
+        "name": "Was in beweging houden"
+      },
       "stay_connect": {
         "name": "Verbonden blijven"
       },

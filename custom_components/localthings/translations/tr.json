@@ -2953,6 +2953,9 @@
       "damp_alert": {
         "name": "Nem uyarısı"
       },
+      "keep_tumbling": {
+        "name": "Çamaşırları döndürmeye devam et"
+      },
       "stay_connect": {
         "name": "Bağlantıyı koru"
       },

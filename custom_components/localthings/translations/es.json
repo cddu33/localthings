@@ -3568,6 +3568,9 @@
       "damp_alert": {
         "name": "Alerta de humedad"
       },
+      "keep_tumbling": {
+        "name": "Mantener la colada en movimiento"
+      },
       "stay_connect": {
         "name": "Permanecer conectado"
       },

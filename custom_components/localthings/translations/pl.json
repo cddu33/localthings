@@ -2953,6 +2953,9 @@
       "damp_alert": {
         "name": "Alert wilgotnego wsadu"
       },
+      "keep_tumbling": {
+        "name": "Utrzymuj pranie w ruchu"
+      },
       "stay_connect": {
         "name": "Pozostań połączony"
       },

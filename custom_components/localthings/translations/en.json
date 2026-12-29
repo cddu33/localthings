@@ -2953,6 +2953,9 @@
       "damp_alert": {
         "name": "Damp alert"
       },
+      "keep_tumbling": {
+        "name": "Keep laundry tumbling"
+      },
       "stay_connect": {
         "name": "Stay connected"
       },
